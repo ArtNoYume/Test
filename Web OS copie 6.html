@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OS Mobile Samsung+iPhone</title>
+<style>
+body{margin:0;padding:0;overflow:hidden;background:#000;font-family:sans-serif;}
+#screen{position:relative;width:390px;height:844px;border-radius:36px;overflow:hidden;box-shadow:0 0 40px rgba(0,0,0,0.6);background:linear-gradient(180deg,#e6e6e6 0%,#f2f2f2 100%);}
+#wallpaper{position:absolute;inset:0;background:linear-gradient(145deg,#a2c0ff,#ffffff);z-index:-1;}
+#dynamic-island{position:absolute;top:14px;left:50%;transform:translateX(-50%);width:120px;height:34px;border-radius:18px;background:rgba(0,0,0,0.6);z-index:12;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;transition:width .28s,height .28s;background .2s;}
+#dynamic-island.active{width:240px;height:56px;background:rgba(0,0,0,0.75);}
+#widgets{position:absolute;top:70px;left:18px;right:18px;display:flex;gap:12px;z-index:6;}
+.widget{flex:1;background:rgba(255,255,255,0.3);padding:12px;border-radius:14px;color:#000;backdrop-filter: blur(6px);}
+.app-grid{position:absolute;left:12px;right:12px;bottom:110px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;z-index:6;padding-bottom:6px;}
+.icon{width:68px;height:68px;border-radius:18px;background:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#000;cursor:pointer;user-select:none;box-shadow:0 8px 20px rgba(2,6,12,0.25);transition: transform .18s;text-align:center;font-size:12px;padding-top:6px;}
+.icon[data-app="browser"]{background:#4fc3f7;color:#fff;}
+.icon[data-app="settings"]{background:#ffca28;color:#000;}
+.icon[data-app="gallery"]{background:#f06292;color:#fff;}
+.icon[data-app="messages"]{background:#81c784;color:#000;}
+.icon[data-app="youtube"]{background:#f44336;color:#fff;}
+#multitask{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);width:150px;height:6px;border-radius:6px;background:rgba(0,0,0,0.12);z-index:8}
+#app-drawer{position:absolute;left:0;right:0;height:420px;bottom:-420px;background:rgba(245,245,245,0.95);backdrop-filter: blur(14px);border-radius:24px 24px 0 0;z-index:30;transition: transform .35s;transform: translateY(0);padding:18px;}
+#app-drawer.open{transform: translateY(-420px);}
+#notification-panel{position:absolute;left:0;right:0;height:820px;top:0;z-index:60;background:rgba(255,255,255,0.95);backdrop-filter:blur(20px);border-radius:0 0 20px 20px;transform:translateY(-110%);opacity:0;transition:transform .42s,opacity .28s;padding:24px;display:flex;flex-direction:column;gap:12px;}
+#notification-panel.open{transform:translateY(0);opacity:1;}
+#notification-panel.closing{transform:translateY(-140%);opacity:0;}
+.app-window{position:absolute;inset:0;z-index:50;display:none;flex-direction:column;background:#fff;backdrop-filter: blur(10px);}
+.top-bar{height:56px;display:flex;align-items:center;padding:0 12px;color:#000;}
+.close-btn{margin-left:auto;padding:6px 10px;border-radius:10px;background:#ccc;color:#000;cursor:pointer;}
+</style>
+</head>
+<body>
+<div id="screen">
+<div id="wallpaper"></div>
+<div id="dynamic-island">●●</div>
+<div id="widgets">
+<div class="widget" id="w-clock">12:45</div>
+<div class="widget" id="w-weather">☀️ 21°C</div>
+</div>
+<div class="app-grid">
+<div class="icon" data-app="browser">🌐<div style="font-size:11px;margin-top:6px">Web</div></div>
+<div class="icon" data-app="settings">⚙️<div style="font-size:11px;margin-top:6px">Réglages</div></div>
+<div class="icon" data-app="gallery">🖼️<div style="font-size:11px;margin-top:6px">Galerie</div></div>
+<div class="icon" data-app="messages">💬<div style="font-size:11px;margin-top:6px">Messages</div></div>
+<div class="icon" data-app="youtube">▶️<div style="font-size:11px;margin-top:6px">YouTube</div></div>
+</div>
+<div id="multitask"></div>
+<div id="notification-panel"><div style="font-size:18px;color:#000">Notifications</div><div style="color:#444">Aucune notification pour l'instant.</div></div>
+<div id="app-drawer"></div>
+<!-- Browser app -->
+<div class="app-window" id="app-browser"><div class="top-bar">Navigateur<div class="close-btn" onclick="closeApp('browser')">Fermer</div></div><iframe id="browserFrame" src="https://www.wikipedia.org" style="flex:1;border:0"></iframe></div>
+<!-- YouTube app as separate -->
+<div class="app-window" id="app-youtube"><div class="top-bar">YouTube<div class="close-btn" onclick="closeApp('youtube')">Fermer</div></div><iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=0" style="flex:1;border:0"></iframe></div>
+<div class="app-window" id="app-settings"><div class="top-bar">Réglages<div class="close-btn" onclick="closeApp('settings')">Fermer</div></div></div>
+<div class="app-window" id="app-gallery"><div class="top-bar">Galerie<div class="close-btn" onclick="closeApp('gallery')">Fermer</div></div></div>
+<div class="app-window" id="app-messages"><div class="top-bar">Messages<div class="close-btn" onclick="closeApp('messages')">Fermer</div></div></div>
+</div>
+<script>
+const notif=document.getElementById('notification-panel');
+const drawer=document.getElementById('app-drawer');
+const dynamic=document.getElementById('dynamic-island');
+document.querySelectorAll('.icon').forEach(ic=>{ic.addEventListener('click',()=>{const name=ic.dataset.app;openApp(name);});});
+function openApp(name){const el=document.getElementById('app-'+name);if(!el)return;el.style.display='flex';el.setAttribute('aria-hidden','false');dynamic.classList.add('active');}
+function closeApp(name){const el=document.getElementById('app-'+name);if(!el)return;el.style.display='none';el.setAttribute('aria-hidden','true');dynamic.classList.remove('active');}
+document.getElementById('multitask').addEventListener('click',()=>{drawer.classList.toggle('open');});
+/* Touch and mouse gestures for notifications */
+let touchStartY=null;
+const handleNotifOpenClose=(deltaY)=>{if(deltaY<-50) openNotifications(); else if(deltaY>50) closeNotifications();};
+document.getElementById('screen').addEventListener('touchstart',e=>{touchStartY=e.touches[0].clientY;}, {passive:true});
+document.getElementById('screen').addEventListener('touchmove',e=>{if(touchStartY===null)return;const delta=e.touches[0].clientY-touchStartY;handleNotifOpenClose(delta);}, {passive:true});
+document.getElementById('screen').addEventListener('touchend',()=>{touchStartY=null;});
+window.addEventListener('wheel',e=>{if(document.querySelector('.app-window[style*="display: flex"]'))return;if(e.deltaY<0) openNotifications(); else closeNotifications();});
+function openNotifications(){notif.classList.remove('closing');notif.classList.add('open');}
+function closeNotifications(){notif.classList.remove('open');notif.classList.add('closing');const h=(ev)=>{if(ev.propertyName.includes('transform')){notif.classList.remove('closing');notif.style.transform='translateY(-110%)';notif.style.opacity='0';notif.removeEventListener('transitionend',h);}};notif.addEventListener('transitionend',h);}
+</script>
+</body>
+</html>
